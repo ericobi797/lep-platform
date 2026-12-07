@@ -5,21 +5,8 @@ The class only decide which *roles* may use an endpoint or action.
 
 from rest_framework.permissions import BasePermission
 
+from apps.accounts.access import get_role
 from apps.accounts.models import Role
-
-
-def get_role(user):
-    """The user's role, or None if they have no usable role.
-
-    Superusers are treated as LEP Administrators so the platform can be
-    operated before any profiles exist.
-    """
-    if user is None or not user.is_authenticated or not user.is_active:
-        return None
-    if user.is_superuser:
-        return Role.LEP_ADMIN
-    profile = getattr(user, "profile", None)
-    return profile.role if profile else None
 
 
 class HasRole(BasePermission):

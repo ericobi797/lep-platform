@@ -3,11 +3,11 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from rest_framework import serializers
 
+from apps.accounts.access import get_role
 from apps.countries.models import Country, CountryConfiguration, District, Program, RecordStatus
 from apps.records.models import BeneficiaryRecord
 
 from .errors import django_validation_detail
-from .permissions import get_role
 
 
 # countries
