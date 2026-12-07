@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}
+{% load dashboard %}
+{% block title %}{{ data.country.name }} | LEP Operations{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div>
+    <h1 class="h3 mb-1">{{ data.country.name }} <span class="text-muted h5">{{ data.country.code }}</span></h1>
+    <p class="text-muted mb-0">Calculated from operational records at {{ data.generated_at|date:"j M Y, H:i" }}.</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'record-list' %}?country={{ data.country.code }}">View records</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <div class="text-muted small">Beneficiaries</div>
+    <div class="display-6" data-testid="total-beneficiaries">{{ data.totals.beneficiaries }}</div>
+  </div></div></div>
+  <div class="col-md-6"><div class="card h-100"><div class="card-body">
+    <div class="text-muted small">Registered in the last {{ data.recent_period_days }} days</div>
+    <div class="display-6">{{ data.totals.registered_recently }}</div>
+  </div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">By status</h2>
+    <table class="table table-sm mb-0">
+      {% for value, label in statuses %}
+      <tr><td>{{ label }}</td><td class="text-end">{{ data.by_status|lookup:value }}</td></tr>
+      {% endfor %}
+    </table>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">By program</h2>
+    <table class="table table-sm mb-0">
+      {% for program in data.by_program %}
+      <tr><td>{{ program.name }}</td><td class="text-end">{{ program.total }}</td></tr>
+      {% empty %}<tr><td class="text-muted">No records yet.</td></tr>{% endfor %}
+    </table>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h6">By district</h2>
+    <table class="table table-sm mb-0">
+      {% for district in data.by_district %}
+      <tr><td>{{ district.name }}</td><td class="text-end">{{ district.total }}</td></tr>
+      {% empty %}<tr><td class="text-muted">No records yet.</td></tr>{% endfor %}
+    </table>
+  </div></div></div>
+</div>
+{% endblock %}

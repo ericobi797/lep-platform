@@ -1,40 +1,68 @@
 {% extends "core/base.html" %}
-{% block title %}Dashboard | VE Operations{% endblock %}
+{% load dashboard %}
+{% block title %}Central dashboard | LEP Operations{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-4">
   <div>
     <h1 class="h3 mb-1">Central dashboard</h1>
-    <p class="text-muted mb-0">Illustrative starter data, replace with persisted operational data.</p>
+    <p class="text-muted mb-0">All countries, calculated from operational records at {{ data.generated_at|date:"j M Y, H:i" }}.</p>
   </div>
-  <span class="badge text-bg-secondary">Starter UI</span>
 </div>
 
-<div class="alert alert-info">
-  <strong>Assessment task:</strong> Implement country-aware access, real dashboard aggregation,
-  APIs, and the underlying database design. This page is intentionally basic.
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <div class="text-muted small">Beneficiaries</div>
+    <div class="display-6" data-testid="total-beneficiaries">{{ data.totals.beneficiaries }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <div class="text-muted small">Registered in the last {{ data.recent_period_days }} days</div>
+    <div class="display-6">{{ data.totals.registered_recently }}</div>
+  </div></div></div>
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <div class="text-muted small">Countries</div>
+    <div class="display-6">{{ data.totals.countries }}</div>
+  </div></div></div>
 </div>
 
-<div class="row g-3">
-  {% for country in countries %}
-  <div class="col-md-4">
-    <div class="card h-100">
-      <div class="card-body">
-        <h2 class="h5">{{ country.name }}</h2>
-        <div class="display-6">{{ country.beneficiaries }}</div>
-        <div class="text-muted small">Illustrative beneficiaries</div>
-      </div>
-    </div>
-  </div>
-  {% endfor %}
-</div>
-
-<div class="card mt-4">
+<div class="card">
   <div class="card-body">
-    <h2 class="h5">Implementation space</h2>
-    <p class="text-muted mb-0">
-      Add the country and record management workflows you consider necessary.
-      The assessment is evaluated on engineering quality, not visual styling.
-    </p>
+    <h2 class="h5 mb-3">By country</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Country</th>
+            <th class="text-end">Beneficiaries</th>
+            <th class="text-end">Last {{ data.recent_period_days }} days</th>
+            {% for value, label in statuses %}<th class="text-end">{{ label }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for country in data.countries %}
+          <tr>
+            <td>
+              <a href="{% url 'country-dashboard' country.id %}">{{ country.name }}</a>
+              <span class="text-muted small">{{ country.code }}</span>
+              {% if not country.is_active %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+            </td>
+            <td class="text-end fw-semibold">{{ country.beneficiaries }}</td>
+            <td class="text-end">{{ country.registered_recently }}</td>
+            {% for value, label in statuses %}<td class="text-end">{{ country.by_status|lookup:value }}</td>{% endfor %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-muted">No countries yet. Run <code>python manage.py seed_demo</code>.</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr class="fw-semibold">
+            <td>Total</td>
+            <td class="text-end">{{ data.totals.beneficiaries }}</td>
+            <td class="text-end">{{ data.totals.registered_recently }}</td>
+            {% for value, label in statuses %}<td class="text-end">{{ data.by_status|lookup:value }}</td>{% endfor %}
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   </div>
 </div>
 {% endblock %}
