@@ -64,6 +64,7 @@ The client can't set `country` or `status` when creating a record. The country c
 ### 8. Rate limiting
 
 **Chosen:** DRF throttles at four levels: anonymous 30/min per IP, authenticated 120/min per user, writes 30/min per user, and login 5/min per IP. All are configurable through environment variables.
+- The web login page uses the same login limit and the same counter as the API login, so alternating between the two doesn't give an attacker extra attempts.
 - The client IP comes from the connection unless `API_NUM_PROXIES` is set, so a forged `X-Forwarded-For` header can't get around the per-IP limits.
 - The counters are stored in Django's cache. The in-memory cache is per process, so production needs in-memory distributed cache (i.e Redis) for the limits to hold across servers.
 - **Alternative:** rate limiting at the gateway (nginx). That would be added in production as a first line of defence. It doesn't know about users and roles, so the application-level limits stay.

@@ -103,7 +103,7 @@ Validation errors add per-field `details`:
 | Anonymous | 30/min per IP | requests without credentials | `API_RATE_ANON` |
 | Authenticated | 120/min per user | every endpoint | `API_RATE_USER` |
 | Writes | 30/min per user | `POST` on records | `API_RATE_WRITE` |
-| Login | 5/min per IP | `POST /auth/token/` | `API_RATE_LOGIN` |
+| Login | 5/min per IP | `POST /auth/token/` and the web login page (one shared counter) | `API_RATE_LOGIN` |
 
 When a limit is exceeded the API returns `429` with a `Retry-After` header:
 ```json

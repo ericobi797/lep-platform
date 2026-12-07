@@ -82,7 +82,7 @@ Open http://127.0.0.1:8000/
 | `SEED_USER_PASSWORD` | none | Password for the demo users created by `seed_demo` |
 | `API_TOKEN_TTL_HOURS` | `8` | How long an API token stays valid |
 | `API_RATE_ANON` / `API_RATE_USER` | `30/min` / `120/min` | Request limits per IP (no login) and per user |
-| `API_RATE_WRITE` / `API_RATE_LOGIN` | `30/min` / `5/min` | Limits for record writes and login attempts |
+| `API_RATE_WRITE` / `API_RATE_LOGIN` | `30/min` / `5/min` | Limits for record writes, and for login attempts per IP (API and web login share this limit) |
 | `API_NUM_PROXIES` | `0` | Trusted proxies in front of the app, used to find the client IP |
 | `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_HSTS_SECONDS`, `DJANGO_BEHIND_TLS_PROXY` | see settings | HTTPS settings applied when `DJANGO_DEBUG=False` |
 

@@ -5,6 +5,9 @@ isolation and ``apps.records.stats`` for the figures, so the web UI and the
 API always agree.
 """
 
+import math
+
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import JsonResponse
@@ -13,6 +16,7 @@ from django.shortcuts import get_object_or_404, render
 from apps.accounts.access import get_country, get_role
 from apps.accounts.models import Role
 from apps.api.filters import RecordFilter
+from apps.api.throttling import LoginRateThrottle
 from apps.countries.models import Country, RecordStatus
 from apps.records import stats
 from apps.records.models import BeneficiaryRecord
@@ -90,6 +94,30 @@ def record_list(request):
             "query": query.urlencode(),
         },
     )
+
+
+class RateLimitedLoginView(auth_views.LoginView):
+    """Django's login page with the same per-IP attempt limit as the API login.
+
+    Both login paths share one counter (the "login" throttle scope), so an
+    attacker cannot double their attempts by alternating between them.
+    """
+
+    template_name = "registration/login.html"
+
+    def post(self, request, *args, **kwargs):
+        throttle = LoginRateThrottle()
+        if not throttle.allow_request(request, self):
+            retry_after = math.ceil(throttle.wait() or 0)
+            response = render(
+                request,
+                self.template_name,
+                {"form": self.get_form_class()(request=request), "throttled": True, "retry_after": retry_after},
+                status=429,
+            )
+            response["Retry-After"] = str(retry_after)
+            return response
+        return super().post(request, *args, **kwargs)
 
 
 def health(request):

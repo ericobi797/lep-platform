@@ -1,11 +1,12 @@
 from datetime import timedelta
 
+from django.core.cache import cache
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.accounts.models import Role
-from apps.api.tests.base import make_country, make_user
+from apps.api.tests.base import PASSWORD, make_country, make_user
 from apps.records.models import BeneficiaryRecord
 
 
@@ -102,3 +103,34 @@ class RecordPageTests(WebPageTestBase):
         response = self.client.get(reverse("record-list"), {"status": "archived"})
         self.assertContains(response, "Some filter values are invalid")
         self.assertEqual(response.context["page"].paginator.count, 0)
+
+
+class LoginRateLimitTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = make_user("someone")
+
+    def setUp(self):
+        cache.clear()  # rate-limit counters must not leak between tests
+
+    def attempt(self, password="wrong-password"):
+        return self.client.post(reverse("login"), {"username": "someone", "password": password})
+
+    def test_valid_login_still_works(self):
+        self.assertRedirects(self.attempt(PASSWORD), reverse("dashboard"), fetch_redirect_response=False)
+
+    def test_repeated_attempts_are_blocked(self):
+        for _ in range(5):
+            self.assertEqual(self.attempt().status_code, 200)  # form shown again with an error
+        response = self.attempt(PASSWORD)  # even the right password is refused now
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("Retry-After", response)
+        self.assertContains(response, "Too many sign-in attempts", status_code=429)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_web_and_api_logins_share_one_limit(self):
+        for _ in range(3):
+            self.attempt()
+        for _ in range(2):
+            self.client.post("/api/v1/auth/token/", {"username": "someone", "password": "bad"})
+        self.assertEqual(self.attempt().status_code, 429)

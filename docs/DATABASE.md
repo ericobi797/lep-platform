@@ -60,7 +60,7 @@ Almost every query filters by country first, so the composite indexes start with
 | `(country, beneficiary_reference)` unique | lookup by reference; duplicate prevention |
 | `(country, role)` on profiles | the user list for a country |
 
-Dashboard figures are computed in the database with `COUNT ... GROUP BY` (`summary_by_country()`), not by loading rows into Python. When the amount of data is expected to increase, the next steps would be a summary table refreshed periodically or a Postgres materialized view, another option is partitioning the table per country.
+Dashboard figures are computed in the database with `COUNT ... GROUP BY` (`apps/records/stats.py`), not by loading rows into Python. When the amount of data is expected to increase, the next steps would be a summary table refreshed periodically or a Postgres materialized view, another option is partitioning the table per country.
 
 ### 6. Migrations across environments
 

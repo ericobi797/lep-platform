@@ -8,10 +8,6 @@ urlpatterns = [
     path("countries/<int:pk>/", views.country_dashboard, name="country-dashboard"),
     path("records/", views.record_list, name="record-list"),
     path("health/", views.health, name="health"),
-    path(
-        "accounts/login/",
-        auth_views.LoginView.as_view(template_name="registration/login.html"),
-        name="login",
-    ),
+    path("accounts/login/", views.RateLimitedLoginView.as_view(), name="login"),
     path("accounts/logout/", auth_views.LogoutView.as_view(), name="logout"),
 ]
