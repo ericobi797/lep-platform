@@ -11,16 +11,6 @@ from apps.countries.models import Country, District, Program, RecordStatus, Time
 from apps.countries.scoping import CountryScopedQuerySet
 
 
-class BeneficiaryRecordQuerySet(CountryScopedQuerySet):
-    def summary_by_country(self):
-        """Beneficiary counts per country and status, aggregated in the database."""
-        return (
-            self.values("country_id", "country__code", "country__name", "status")
-            .annotate(total=models.Count("id"))
-            .order_by("country__name", "status")
-        )
-
-
 class BeneficiaryRecord(TimeStampedModel):
     # Public, non-guessable identifier for URLs and APIs, so sequential primary
     # keys never reveal how many records other countries hold.
@@ -39,7 +29,7 @@ class BeneficiaryRecord(TimeStampedModel):
         related_name="created_records",
     )
 
-    objects = BeneficiaryRecordQuerySet.as_manager()
+    objects = CountryScopedQuerySet.as_manager()
 
     class Meta:
         ordering = ["-registration_date", "-id"]

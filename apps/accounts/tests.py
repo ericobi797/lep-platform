@@ -22,9 +22,8 @@ class UserProfileConstraintTests(TestCase):
 
     def test_valid_profiles_are_accepted(self):
         profile = UserProfile.objects.create(user=self.user, role=Role.COUNTRY_ADMIN, country=self.country)
-        self.assertTrue(profile.can_access_country(self.country))
         self.assertFalse(profile.has_global_access)
 
-    def test_lep_admin_can_access_any_country(self):
+    def test_lep_admin_has_global_access(self):
         profile = UserProfile.objects.create(user=self.user, role=Role.LEP_ADMIN)
-        self.assertTrue(profile.can_access_country(self.country))
+        self.assertTrue(profile.has_global_access)

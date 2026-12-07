@@ -140,9 +140,6 @@ class CountryScopingTests(RecordTestBase):
         user.is_active = False
         self.assertFalse(BeneficiaryRecord.objects.for_user(user).exists())
 
-    def test_summary_by_country_counts_in_database(self):
-        rows = list(BeneficiaryRecord.objects.summary_by_country())
-        self.assertEqual({(r["country__code"], r["total"]) for r in rows}, {("WES", 1), ("ESS", 1)})
 
 
 class SeedDemoTests(TestCase):

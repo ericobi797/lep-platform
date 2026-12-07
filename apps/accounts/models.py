@@ -59,11 +59,3 @@ class UserProfile(TimeStampedModel):
     @property
     def has_global_access(self):
         return self.role in GLOBAL_ROLES
-
-    @property
-    def is_country_admin(self):
-        return self.role == Role.COUNTRY_ADMIN
-
-    def can_access_country(self, country):
-        country_id = getattr(country, "pk", country)
-        return self.has_global_access or self.country_id == country_id
