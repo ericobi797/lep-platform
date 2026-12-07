@@ -14,7 +14,7 @@ This document records the main decisions, the alternatives considered and the tr
 | Schema per country | Stronger separation inside PostgreSQL | Each migration runs once per country; cross-country reporting needs a query per schema |
 | Database or deployment per country | Strongest isolation; meets data-residency laws | The central dashboard needs an API or a data pipeline; several deployments to run |
 
-With three countries and a headquarters that needs combined figures, the shared schema is the simplest design that works. Its main risk, a missing filter, is contained by putting the filter in one function that fails closed and testing every endpoint against it. A per-country deployment remains available for a country that legally requires it, without changing the code (see [ARCHITECTURE.md §6](ARCHITECTURE.md#6-deployment-and-maintenance)).
+With three countries and a headquarters that needs combined figures, the shared schema is the simplest design that works. Its main risk, a missing filter, is contained by putting the filter in one function that fails closed and testing every endpoint against it. If a country legally requires its own deployment, the same code can be deployed separately for it. The central dashboard would then need a small addition to fetch that country's aggregated figures. This is proposed, not built (see [ARCHITECTURE.md §6](ARCHITECTURE.md#6-deployment-and-maintenance)).
 
 ### 2. Role model
 
@@ -101,7 +101,7 @@ Unique constraints on expressions, CHECK constraints, JSON fields and `SELECT �
   - Managed PostgreSQL with automated backups and point-in-time restore.
   - Redis for the cache and rate limits.
   - Secrets in the platform's secret manager.
-- **Separate country deployments.(next step)** These run the same image and migrations with their own database. The central platform pulls only aggregated statistics from them, using a service account over HTTPS, so beneficiary-level data never leaves the country.
+- **Separate country deployments (next step, not built).** These would run the same image and migrations with their own database. The central platform would pull only aggregated statistics from them, using a statistics-only service account over HTTPS, so beneficiary-level data never leaves the country. The aggregate endpoint (`/countries/{id}/dashboard/`) already exists. The remote fetch, the service account role and the deployment tooling do not.
 - **Migrations.** `migrate` runs as a release step. Breaking changes are split into backward-compatible steps (add a nullable column, backfill it, then make it required) so old and new code can run side by side during a rollout.
 
 ### Q2. How would you accommodate a country introducing a substantially different operational workflow?
@@ -132,7 +132,7 @@ At every step the **shared status list** is kept, or a mapping onto it, so HQ ca
 
 ### Q4. If you had another week to work on this solution, what would you improve and why?
 
-1. **Separate country deployments** To handle data residency regulation(such as EU GDPR). And only aggregated statistics are synced to the central application.
+1. **Separate country deployments.** To meet data-residency rules (such as the EU's GDPR), with only aggregated statistics sent to the central application. This needs a statistics-only service account role, a remote URL and credentials on `Country`, a central dashboard that fetches and merges remote figures (with tests that fake the remote calls), and the deployment tooling.
 2. **PostgreSQL Row-Level Security.** Adds a database-level guarantee behind `for_user()`, removing the largest risk.
 3. **User management for Country Admins.** The brief says they "manage users". Today the API only lists users, and accounts are created through the admin site. I'd add endpoints to create and deactivate users in the admin's own country, with roles limited to Country Officer.
 4. **Audit log.** Who created or changed each record, and from which status to which. In a beneficiary programme, every change needs a record of who made it.
@@ -147,5 +147,5 @@ At every step the **shared status list** is kept, or a mapping onto it, so HQ ca
 These are documented above as next steps:
 - Country Admins can't yet create or edit users through the app.
 - There is no audit log.
-- Separate country deployments are designed but not built.
+- Separate country deployments are designed but not built. The prototype is one deployment and one database. The aggregate country dashboard endpoint they would use already exists.
 - There is no CI pipeline or production Dockerfile; only a `docker-compose.yml` for local PostgreSQL.

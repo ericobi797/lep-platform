@@ -63,18 +63,31 @@ The central dashboard (`/` for LEP admins, `GET /api/v1/dashboard/`) is computed
 
 The number of queries is **fixed (three)**: it doesn't grow with the number of countries or records. The inputs are querysets already filtered by `for_user()`, so the statistics code cannot include data the user may not see. The country dashboard uses the same module with one country's records.
 
-At larger volumes, the dashboard would read from a summary table, refreshed periodically or on change, instead of counting the records table on every request. If some countries move to their own deployments (section 6), the central dashboard collects each country's summary through the country dashboard API.
+At larger volumes, the dashboard would read from a summary table, refreshed periodically or on change, instead of counting the records table on every request. If a country later moves to its own deployment (proposed in section 6, not built), the central dashboard would collect that country's summary through the country dashboard API, which already returns aggregated figures only.
 
 ## 6. Deployment and maintenance
 
 ### Recommended setup (next step): one shared deployment, with a separate deployment per country where required
+
+> **Status: proposed, not built.** The prototype runs as **one deployment with one shared database** for all three countries.
+>
+> - **Already in place:**
+>   - `GET /api/v1/countries/{id}/dashboard/` returns aggregated figures only.
+>   - Token authentication.
+>   - `Country.data_region` records where a country's data must live.
+>   - The app is configured entirely through environment variables, so the same code can run as a second deployment.
+> - **Still needed:**
+>   - Deployment tooling (a production Dockerfile and infrastructure).
+>   - A way to mark a country as remote (its URL and credentials).
+>   - A statistics-only service account role. An LEP Admin token can also read records, so it isn't suitable.
+>   - Central dashboard code that fetches and merges remote countries' figures.
 
  - Data Residency & Routing: Default traffic from LEP HQ routes to the central region example (Westeros + Essos), while regulated data (Ulthos) stays isolated in an in-country cell.
  - Cross-Region Sync: Only aggregated statistics cross boundaries from regulated region to central region using a service token over HTTPS.
  - Deployment Consistency: A single CI/CD pipeline builds once and deploys the identical container image across both environments.
 
 - **By default, all countries share one deployment.** This is the current design. It's the simplest to run, and the central dashboard is a local query.
-- **A country whose law requires its data to stay in-country** gets its own deployment of the **same image** with its own database (`Country.data_region` records the requirement). The central platform asks that deployment for **aggregated statistics only**, never beneficiary-level data, through the country dashboard API using a service account. Moving a country out is a data export plus a configuration change, not a code fork.
+- **A country whose law requires its data to stay in-country** would get its own deployment of the **same image** with its own database (`Country.data_region` records the requirement). The central platform would ask that deployment for **aggregated statistics only**, never beneficiary-level data, through the country dashboard API, using a statistics-only service account. Moving a country out would need a data export and configuration, plus the central fetch described above, but not a separate copy of the code.
 - **Every deployment runs the same code and migrations.** CI builds one container image, runs the tests and `makemigrations --check`, then deploys to staging. It deploys to production in stages: one pilot country first, then the rest. `migrate` runs as a release step before new code serves traffic, and schema changes are made in backward-compatible steps (see [DATABASE.md](DATABASE.md#6-migrations-across-environments)).
 
 Production essentials, configured through environment variables (see README):
